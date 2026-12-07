@@ -177,6 +177,8 @@ export const adminApi = {
   webReleases: (options?: RequestOptions) =>
     client.request<{ items: { releaseId: string; version: string | null; builtAt: string | null; source: string | null; status: "staged" | "published" }[]; activeReleaseId: string | null; deploymentControl: string }>("/api/admin/releases/web", options),
 
+  effectiveConfiguration: (options?: RequestOptions) =>
+    client.request<{ configVersion: number; publishedAt: string | null; environment: string; features: Record<string, { requested: boolean; published: boolean; backendCapable: boolean; effectiveOnBackend: boolean; reason: string | null; clientEffectiveState: string }> }>("/api/admin/config/effective", options),
   currentConfiguration: (options?: RequestOptions) =>
     client.request<CurrentConfiguration>("/api/admin/config", options),
   configurationVersions: (options?: RequestOptions) =>

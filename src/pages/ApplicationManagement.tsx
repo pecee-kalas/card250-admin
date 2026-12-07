@@ -21,6 +21,7 @@ export default function ApplicationManagement() {
   const { section = "feature-flags" } = useParams();
   const page = sections[section];
   const [current, setCurrent] = useState<CurrentConfiguration | null>(null);
+  const [effective, setEffective] = useState<Awaited<ReturnType<typeof adminApi.effectiveConfiguration>> | null>(null);
   const [draft, setDraft] = useState<ConfigVersion | null>(null);
   const [versions, setVersions] = useState<ConfigVersion[]>([]);
   const [audit, setAudit] = useState<ConfigAuditEntry[]>([]);
@@ -37,11 +38,11 @@ export default function ApplicationManagement() {
   const reload = useCallback(async () => {
     setBusy(true); setError("");
     try {
-      const [published, history, changes, providers, metrics] = await Promise.all([
-        adminApi.currentConfiguration(), adminApi.configurationVersions(), adminApi.configurationAudit(),
+      const [published, effectiveStatus, history, changes, providers, metrics] = await Promise.all([
+        adminApi.currentConfiguration(), adminApi.effectiveConfiguration(), adminApi.configurationVersions(), adminApi.configurationAudit(),
         adminApi.adProviderReadiness(), adminApi.adOverview(),
       ]);
-      setCurrent(published); setVersions(history.items); setAudit(changes);
+      setCurrent(published); setEffective(effectiveStatus); setVersions(history.items); setAudit(changes);
       if (section === "releases") setWebReleases(await adminApi.webReleases());
       setProviderReadiness(providers.providers); setAdMetrics(metrics);
       const latestDraft = history.items.find((item) => item.status === "draft") ?? null;
@@ -232,22 +233,23 @@ export default function ApplicationManagement() {
       )}
     </>}
     {!dataView && section !== "releases" && config && <>
+      {section === "feature-flags" && effective && <section className="panel config-fields"><h2>Effective service status</h2>{Object.entries(effective.features).map(([key, value]) => <div className="config-help" key={key}><strong>{key}</strong>: published {value.published ? "enabled" : "disabled"}; backend {value.effectiveOnBackend ? "available" : "unavailable"}{value.reason ? ` (${value.reason.replaceAll("_", " ")})` : ""}. Client state: {value.clientEffectiveState}.</div>)}<p>Client connectivity and installed build compatibility are not reported to this service.</p></section>}
       {section === "feature-flags" && <section className="panel config-fields"><h2>Application capabilities</h2>
         <Toggle label="Pass and Play" checked={config.gameplay.passAndPlay} onChange={(v) => update((x) => { x.gameplay.passAndPlay = v; })} />
         <Toggle label="Local bot games" checked={config.gameplay.localBots} onChange={(v) => update((x) => { x.gameplay.localBots = v; })} />
         <Toggle label="Online multiplayer" checked={config.gameplay.onlineMultiplayer} onChange={(v) => update((x) => { x.gameplay.onlineMultiplayer = v; if (!v) { x.gameplay.privateRooms = false; x.gameplay.publicMatchmaking = false; } })} />
         <Toggle label="Private rooms" checked={config.gameplay.privateRooms} onChange={(v) => update((x) => { x.gameplay.onlineMultiplayer = v || x.gameplay.onlineMultiplayer; x.gameplay.privateRooms = v; })} />
-        <Toggle label="Public matchmaking" checked={config.gameplay.publicMatchmaking} onChange={(v) => update((x) => { x.gameplay.onlineMultiplayer = v || x.gameplay.onlineMultiplayer; x.gameplay.publicMatchmaking = v; })} />
-        <Toggle label="Quick messages" checked={config.gameplay.quickMessages} onChange={(v) => update((x) => { x.gameplay.quickMessages = v; })} />
+        <p className="config-help">Public matchmaking: {config.gameplay.publicMatchmaking ? "published enabled" : "published disabled"}; backend matchmaking is not implemented. This setting is read-only here.</p>
+        <p className="config-help">Online quick messages: {config.gameplay.quickMessages ? "published enabled" : "published disabled"}; no online server consumer exists. This setting is read-only here.</p>
         <Toggle label="Tutorials" checked={config.gameplay.tutorials} onChange={(v) => update((x) => { x.gameplay.tutorials = v; })} />
         <p className="config-help">Remote availability is combined with server environment safeguards. Publishing does not enable multiplayer where the backend flag is off.</p>
       </section>}
-      {section === "multiplayer-configuration" && <section className="panel config-fields"><h2>Operational limits</h2>
-        <NumberField label="Turn timeout (seconds)" value={config.multiplayer.turnTimeoutSeconds} min={0} max={900} onChange={(v) => update((x) => { x.multiplayer.turnTimeoutSeconds = v; })} />
-        <NumberField label="Reconnect grace (seconds)" value={config.multiplayer.reconnectionGraceSeconds} min={0} max={3600} onChange={(v) => update((x) => { x.multiplayer.reconnectionGraceSeconds = v; })} />
-        <Toggle label="Bot takeover after disconnect" checked={config.multiplayer.botTakeover} onChange={(v) => update((x) => { x.multiplayer.botTakeover = v; })} />
-        <NumberField label="Room expiration (seconds)" value={config.multiplayer.roomExpirationSeconds} min={60} max={86400} onChange={(v) => update((x) => { x.multiplayer.roomExpirationSeconds = v; })} />
-        <NumberField label="Quick-message cooldown (seconds)" value={config.multiplayer.quickMessageCooldownSeconds} min={2} max={60} onChange={(v) => update((x) => { x.multiplayer.quickMessageCooldownSeconds = v; })} />
+      {section === "multiplayer-configuration" && <section className="panel config-fields"><h2>Multiplayer operational limits</h2>
+        <NumberField label="New room expiration (seconds)" value={config.multiplayer.roomExpirationSeconds} min={60} max={86400} onChange={(v) => update((x) => { x.multiplayer.roomExpirationSeconds = v; })} />
+        <Toggle label="Allow four-player rooms" checked={config.multiplayer.supportedRoomSizes.includes(4)} onChange={(v) => update((x) => { const next: (4 | 6)[] = x.multiplayer.supportedRoomSizes.filter((n) => n !== 4); if (v) next.push(4); if (next.length) x.multiplayer.supportedRoomSizes = next.sort(); })} />
+        <Toggle label="Allow six-player rooms" checked={config.multiplayer.supportedRoomSizes.includes(6)} onChange={(v) => update((x) => { const next: (4 | 6)[] = x.multiplayer.supportedRoomSizes.filter((n) => n !== 6); if (v) next.push(6); if (next.length) x.multiplayer.supportedRoomSizes = next.sort(); })} />
+        <p>These settings apply when a new room is created. Existing rooms retain their expiration and player count.</p>
+        <p>Turn timeout, reconnection grace, bot takeover, bot fill and quick-message cooldown remain read-only because the room service does not enforce them.</p>
       </section>}
       {(section === "maintenance" || section === "game-configuration" || section === "announcements") && <section className="panel config-fields"><h2>{page.title}</h2>
         {section === "maintenance" && <Toggle label="Global maintenance" checked={config.application.globalMaintenance} onChange={(v) => update((x) => { x.application.globalMaintenance = v; })} />}

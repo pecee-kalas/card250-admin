@@ -91,6 +91,7 @@ export default function App() {
             <Route path="/system" element={<SystemHealth />} />
             <Route path="/health" element={<Navigate to="/system" replace />} />
             <Route path="/players" element={<Unavailable title="Player directory" description="Player profile, device associations and lifetime statistics are not exposed by the current admin API." />} />
+            <Route path="/intelligence" element={<Unavailable title="Intelligence" description="Easy and Medium bots are available in the online backend. Hard and Super are research policies without a production inference adapter, versioned service capability, or validation gate; they cannot be activated here." />} />
             <Route path="/sessions" element={<Unavailable title="Sessions" description="Session lifecycle and activity records are not currently available from the backend." />} />
             <Route path="/live-operations" element={<LiveOperations />} />
             <Route path="/feedback" element={<Feedback />} />

@@ -1,7 +1,6 @@
 import {
   Activity,
   BarChart3,
-  Megaphone,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -10,11 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   ScrollText,
-  Radio,
-  Rocket,
   Settings,
-  Shield,
-  Smartphone,
   SlidersHorizontal,
   Users,
   X,
@@ -29,52 +24,18 @@ type LinkItem = {
 };
 
 const groups: { label: string; links: LinkItem[] }[] = [
-  {
-    label: "Overview",
-    links: [{ label: "Executive overview", to: "/", icon: LayoutDashboard }],
-  },
-  {
-    label: "Users",
-    links: [
-      { label: "Players", to: "/players", icon: Users, available: false },
-      { label: "Installations", to: "/installations", icon: Smartphone },
-      { label: "Sessions", to: "/sessions", icon: Activity, available: false },
-    ],
-  },
-  {
-    label: "Gaming",
-    links: [
-      { label: "Matches", to: "/matches", icon: Gamepad2 },
-      { label: "Feedback", to: "/feedback", icon: ClipboardList },
-      { label: "Live operations", to: "/live-operations", icon: Radio, available: false },
-      { label: "Rooms & matchmaking", to: "/rooms", icon: Gamepad2, available: false },
-    ],
-  },
-  {
-    label: "Analytics",
-    links: [{ label: "Product analytics", to: "/analytics", icon: BarChart3, available: false }],
-  },
-  {
-    label: "Operations",
-    links: [
-      { label: "Synchronization", to: "/sync", icon: Database },
-      { label: "System health", to: "/system", icon: Activity },
-    ],
-  },
-  {
-    label: "Application management",
-    links: [
-      { label: "Feature flags", to: "/app-management/feature-flags", icon: SlidersHorizontal },
-      { label: "Game configuration", to: "/app-management/game-configuration", icon: Settings },
-      { label: "Multiplayer configuration", to: "/app-management/multiplayer-configuration", icon: Radio },
-      { label: "Advertisements", to: "/app-management/advertisements", icon: BarChart3 },
-      { label: "Releases and updates", to: "/app-management/releases", icon: Rocket, available: false },
-      { label: "Announcements", to: "/app-management/announcements", icon: Megaphone },
-      { label: "Maintenance", to: "/app-management/maintenance", icon: Shield },
-      { label: "Configuration history", to: "/app-management/configuration-history", icon: ClipboardList },
-      { label: "Audit logs", to: "/app-management/audit-logs", icon: ScrollText },
-    ],
-  },
+  { label: "Control plane", links: [
+    { label: "Overview", to: "/", icon: LayoutDashboard },
+    { label: "Feature Controls", to: "/app-management/feature-flags", icon: SlidersHorizontal },
+    { label: "Players", to: "/installations", icon: Users },
+    { label: "Games & Multiplayer", to: "/live-operations", icon: Gamepad2 },
+    { label: "Intelligence", to: "/intelligence", icon: Settings, available: false },
+    { label: "Synchronization & Data", to: "/sync", icon: Database },
+    { label: "Feedback", to: "/feedback", icon: ClipboardList },
+    { label: "Monetization", to: "/app-management/advertisements", icon: BarChart3 },
+    { label: "Infrastructure", to: "/system", icon: Activity },
+    { label: "Audit & Releases", to: "/app-management/configuration-history", icon: ScrollText },
+  ] },
 ];
 
 export default function Sidebar({
